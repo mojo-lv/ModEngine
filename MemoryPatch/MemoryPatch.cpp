@@ -245,6 +245,28 @@ void PatchCallHook(uintptr_t hookAddress)
     PatchMemory(hookAddress, bytes);
 }
 
+void PatchSyncHpHook(uintptr_t hookAddress)
+{
+    // call
+    std::vector<uint8_t> bytes = {0xE8};
+    PatchMemory(hookAddress, bytes);
+
+    // mov eax, dword [rbx+0x130]; nop
+    bytes = {0x8b, 0x83, 0x30, 0x01, 0x00, 0x00, 0x66, 0x90};
+    PatchMemory(0x1407eed7a, bytes);
+}
+
+void PatchSyncSpHook(uintptr_t hookAddress)
+{
+    // call
+    std::vector<uint8_t> bytes = {0xE8};
+    PatchMemory(hookAddress, bytes);
+
+    // mov eax, dword [rbx+0x148]; nop
+    bytes = {0x8b, 0x83, 0x48, 0x01, 0x00, 0x00, 0x66, 0x90};
+    PatchMemory(0x1407eed84, bytes);
+}
+
 void PatchLockOnPlayerHook(uintptr_t hookAddress)
 {
     /*  movzx eax, byte [rdi+0x72]
