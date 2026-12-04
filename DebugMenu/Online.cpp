@@ -3,7 +3,9 @@
 #include "Online.h"
 
 constexpr uintptr_t HOOK_LOCK_ON_PLAYER_ADDR = 0x1409c6634;
-constexpr uintptr_t HOOK_CLIENT_DEATH_ADDR = 0x1411d34a0;
+constexpr uintptr_t HOOK_SET_HP_ADDR = 0x1407ec427;
+constexpr uintptr_t HOOK_SET_SP_ADDR = 0x1407ec45d;
+constexpr uintptr_t HOOK_SEND_SP_ADDR = 0x1407eed87;
 
 static uintptr_t* const pWorldChrMan = reinterpret_cast<uintptr_t*>(0x143d7a1e0);
 static uintptr_t* const pNPCPlayer = reinterpret_cast<uintptr_t*>(0x143d7a388);
@@ -91,12 +93,25 @@ bool hook_sub_140a91290()
     return fp_sub_140a91290();
 }
 
-bool HookedClientDeath()
+void HookedSetHp(uintptr_t arg1, uint32_t arg2)
 {
-    if (*(uint32_t*)(*pSession + 0xdc) == 5) {
-        *(uint32_t*)(*pSession + 0xdc) = 4;
+    if (*(uint32_t*)(arg1 + 0x134) < arg2) {
+        *(uint32_t*)(arg1 + 0x134) = arg2;
     }
-    return fp_sub_140a90030();
+    *(uint32_t*)(arg1 + 0x130) = arg2;
+}
+
+void HookedSetSp(uintptr_t arg1, uint32_t arg2)
+{
+    if (*(uint32_t*)(arg1 + 0x14c) < arg2) {
+        *(uint32_t*)(arg1 + 0x14c) = arg2;
+    }
+    *(uint32_t*)(arg1 + 0x148) = arg2;
+}
+
+uint32_t HookedSendSp(uintptr_t arg1)
+{
+    return *(uint32_t*)(arg1 + 0x148);
 }
 
 void EnableOnline(uint64_t lobbyId)
@@ -111,6 +126,21 @@ void EnableOnline(uint64_t lobbyId)
         PatchLockOnPlayerHook(HOOK_LOCK_ON_PLAYER_ADDR);
     }
 
+    if (MH_CreateHook(reinterpret_cast<LPVOID>(HOOK_SET_HP_ADDR), &HookedSetHp, NULL) == MH_OK) {
+        MH_EnableHook(reinterpret_cast<LPVOID>(HOOK_SET_HP_ADDR));
+        PatchCallHook(HOOK_SET_HP_ADDR);
+    }
+
+    if (MH_CreateHook(reinterpret_cast<LPVOID>(HOOK_SET_SP_ADDR), &HookedSetSp, NULL) == MH_OK) {
+        MH_EnableHook(reinterpret_cast<LPVOID>(HOOK_SET_SP_ADDR));
+        PatchCallHook(HOOK_SET_SP_ADDR);
+    }
+
+    if (MH_CreateHook(reinterpret_cast<LPVOID>(HOOK_SEND_SP_ADDR), &HookedSendSp, NULL) == MH_OK) {
+        MH_EnableHook(reinterpret_cast<LPVOID>(HOOK_SEND_SP_ADDR));
+        PatchCallHook(HOOK_SEND_SP_ADDR);
+    }
+
     if (lobbyId == 0) {
         MH_CreateHook(reinterpret_cast<LPVOID>(0x141c0cbe0), &HookedCreateLobbyResult,
                     reinterpret_cast<LPVOID*>(&fpCreateLobbyResult));
@@ -121,9 +151,5 @@ void EnableOnline(uint64_t lobbyId)
     } else {
         MH_CreateHook(reinterpret_cast<LPVOID>(0x140a91290), &hook_sub_140a91290,
                     reinterpret_cast<LPVOID*>(&fp_sub_140a91290));
-        if (MH_CreateHook(reinterpret_cast<LPVOID>(HOOK_CLIENT_DEATH_ADDR), &HookedClientDeath, NULL) == MH_OK) {
-            MH_EnableHook(reinterpret_cast<LPVOID>(HOOK_CLIENT_DEATH_ADDR));
-            PatchCallHook(HOOK_CLIENT_DEATH_ADDR);
-        }
     }
 }
