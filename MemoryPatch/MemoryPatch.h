@@ -18,4 +18,5 @@ void PatchNpcMoveHook(uintptr_t hookAddress);
 void PatchCallHook(uintptr_t hookAddress);
 
 void PatchLockOnPlayerHook(uintptr_t hookAddress);
+void PatchClientDeathHook(uintptr_t hookAddress);
 void PatchOnline(uint64_t lobbyId);

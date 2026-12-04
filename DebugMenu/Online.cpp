@@ -3,6 +3,7 @@
 #include "Online.h"
 
 constexpr uintptr_t HOOK_LOCK_ON_PLAYER_ADDR = 0x1409c6634;
+constexpr uintptr_t HOOK_CLIENT_DEATH_ADDR = 0x1411d3a3f;
 
 static uintptr_t* const pWorldChrMan = reinterpret_cast<uintptr_t*>(0x143d7a1e0);
 static uintptr_t* const pNPCPlayer = reinterpret_cast<uintptr_t*>(0x143d7a388);
@@ -90,6 +91,16 @@ bool hook_sub_140a91290()
     return fp_sub_140a91290();
 }
 
+void HookedClientDeath()
+{
+    uintptr_t ptr = *(uintptr_t*)(0x143d948e8);
+    if (*(uint32_t*)(ptr + 0x184) == 6) {
+        // State : Client
+        fp_sub_1410731f0(ptr);
+    }
+    *(uint32_t*)(0x143ea0d74) = 1;
+}
+
 void EnableOnline(uint64_t lobbyId)
 {
     PatchOnline(lobbyId);
@@ -112,5 +123,10 @@ void EnableOnline(uint64_t lobbyId)
     } else {
         MH_CreateHook(reinterpret_cast<LPVOID>(0x140a91290), &hook_sub_140a91290,
                     reinterpret_cast<LPVOID*>(&fp_sub_140a91290));
+        if (MH_CreateHook(reinterpret_cast<LPVOID>(HOOK_CLIENT_DEATH_ADDR), &HookedClientDeath, NULL) == MH_OK) {
+            fp_sub_1410731f0 = reinterpret_cast<t_sub_1410731f0>(0x1410731f0);
+            MH_EnableHook(reinterpret_cast<LPVOID>(HOOK_CLIENT_DEATH_ADDR));
+            PatchClientDeathHook(HOOK_CLIENT_DEATH_ADDR);
+        }
     }
 }

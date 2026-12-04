@@ -44,7 +44,7 @@ void ApplyMemoryPatch(const INIReader& ini)
 
 void PatchSaveFileCheck()
 {
-    std::vector<uint8_t> bytes = {0x90, 0x90};
+    std::vector<uint8_t> bytes = {0x66, 0x90};
     PatchMemory(0x141B3C5AF, bytes);
     bytes = {0xEB};
     PatchMemory(0x140DFAB11, bytes);
@@ -260,6 +260,13 @@ void PatchLockOnPlayerHook(uintptr_t hookAddress)
                         0x48, 0x89, 0xf9,
                         0x90, 0xe8};
     PatchMemory(hookAddress - 0x14, bytes);
+}
+
+void PatchClientDeathHook(uintptr_t hookAddress)
+{
+    // nop; call
+    std::vector<uint8_t> bytes = {0x0f, 0x1f, 0x44, 0x00, 0x00, 0xe8};
+    PatchMemory(hookAddress - 5, bytes);
 }
 
 void PatchOnline(uint64_t lobbyId)
