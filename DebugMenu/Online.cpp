@@ -3,7 +3,7 @@
 #include "Online.h"
 
 constexpr uintptr_t HOOK_LOCK_ON_PLAYER_ADDR = 0x1409c6634;
-constexpr uintptr_t HOOK_PLAYER_DEATH_ADDR = 0x1411d34a0;
+constexpr uintptr_t HOOK_CLIENT_DEATH_ADDR = 0x1411d34a0;
 
 static uintptr_t* const pWorldChrMan = reinterpret_cast<uintptr_t*>(0x143d7a1e0);
 static uintptr_t* const pNPCPlayer = reinterpret_cast<uintptr_t*>(0x143d7a388);
@@ -56,14 +56,6 @@ bool HookedLockOnPlayer(uintptr_t arg1)
     return false;
 }
 
-bool HookedPlayerDeath()
-{
-    if (*(uint32_t*)(*pSession + 0xdc) == 5) {
-        *(uint32_t*)(*pSession + 0xdc) = 4;
-    }
-    return fp_sub_140a90030();
-}
-
 int32_t hook_sub_1410731f0(uintptr_t arg1)
 {
     if (*(uint32_t*)(arg1 + 0x184) == 3) {
@@ -99,6 +91,14 @@ bool hook_sub_140a91290()
     return fp_sub_140a91290();
 }
 
+bool HookedClientDeath()
+{
+    if (*(uint32_t*)(*pSession + 0xdc) == 5) {
+        *(uint32_t*)(*pSession + 0xdc) = 4;
+    }
+    return fp_sub_140a90030();
+}
+
 void EnableOnline(uint64_t lobbyId)
 {
     PatchOnline(lobbyId);
@@ -111,11 +111,6 @@ void EnableOnline(uint64_t lobbyId)
         PatchLockOnPlayerHook(HOOK_LOCK_ON_PLAYER_ADDR);
     }
 
-    if (MH_CreateHook(reinterpret_cast<LPVOID>(HOOK_PLAYER_DEATH_ADDR), &HookedPlayerDeath, NULL) == MH_OK) {
-        MH_EnableHook(reinterpret_cast<LPVOID>(HOOK_PLAYER_DEATH_ADDR));
-        PatchCallHook(HOOK_PLAYER_DEATH_ADDR);
-    }
-
     if (lobbyId == 0) {
         MH_CreateHook(reinterpret_cast<LPVOID>(0x141c0cbe0), &HookedCreateLobbyResult,
                     reinterpret_cast<LPVOID*>(&fpCreateLobbyResult));
@@ -126,5 +121,9 @@ void EnableOnline(uint64_t lobbyId)
     } else {
         MH_CreateHook(reinterpret_cast<LPVOID>(0x140a91290), &hook_sub_140a91290,
                     reinterpret_cast<LPVOID*>(&fp_sub_140a91290));
+        if (MH_CreateHook(reinterpret_cast<LPVOID>(HOOK_CLIENT_DEATH_ADDR), &HookedClientDeath, NULL) == MH_OK) {
+            MH_EnableHook(reinterpret_cast<LPVOID>(HOOK_CLIENT_DEATH_ADDR));
+            PatchCallHook(HOOK_CLIENT_DEATH_ADDR);
+        }
     }
 }
