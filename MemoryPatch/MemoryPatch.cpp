@@ -262,13 +262,6 @@ void PatchLockOnPlayerHook(uintptr_t hookAddress)
     PatchMemory(hookAddress - 0x14, bytes);
 }
 
-void PatchClientDeathHook(uintptr_t hookAddress)
-{
-    // nop; call
-    std::vector<uint8_t> bytes = {0x0f, 0x1f, 0x44, 0x00, 0x00, 0xe8};
-    PatchMemory(hookAddress - 5, bytes);
-}
-
 void PatchOnline(uint64_t lobbyId)
 {
     // Goods usable online‌
