@@ -3,6 +3,7 @@
 #include "Online.h"
 
 constexpr uintptr_t HOOK_LOCK_ON_PLAYER_ADDR = 0x1409c6634;
+constexpr uintptr_t HOOK_PLAYER_DEATH_ADDR = 0x1411d34a0;
 constexpr uintptr_t HOOK_SYNC_HP_ADDR = 0x1407ec427;
 constexpr uintptr_t HOOK_SYNC_SP_ADDR = 0x1407ec45d;
 
@@ -28,12 +29,6 @@ static t_sub_140694c70 fp_sub_140694c70 = nullptr;
 typedef bool(*t_get_state)();
 static t_get_state fp_sub_140a91290 = nullptr;
 static t_get_state fp_sub_140a90030 = reinterpret_cast<t_get_state>(0x140a90030);
-
-typedef void(*t_sub_1406d7070)();
-static t_sub_1406d7070 fp_sub_1406d7070 = reinterpret_cast<t_sub_1406d7070>(0x1406d7070);
-
-typedef void(*t_sub_1408e4c80)(void*);
-static t_sub_1408e4c80 fp_sub_1408e4c80 = reinterpret_cast<t_sub_1408e4c80>(0x1408e4c80);
 
 int64_t HookedCreateLobbyResult(void* arg1, uint64_t* arg2)
 {
@@ -61,6 +56,14 @@ bool HookedLockOnPlayer(uintptr_t arg1)
     }
 
     return false;
+}
+
+bool HookedPlayerDeath()
+{
+    if (*(uint32_t*)(*pSession + 0xdc) == 5) {
+        return true;
+    }
+    return fp_sub_140a90030();
 }
 
 int32_t hook_sub_1410731f0(uintptr_t arg1)
@@ -114,14 +117,6 @@ void HookedSyncSp(uintptr_t arg1, uint32_t arg2)
     *(uint32_t*)(arg1 + 0x148) = arg2;
 }
 
-void hook_sub_1408e3090(void* arg1)
-{
-    if (*(uint32_t*)(0x143ea0d74) == 1 && *(uint32_t*)(*pSession + 0xdc) == 5) {
-        fp_sub_1406d7070();
-    }
-    fp_sub_1408e4c80(arg1);
-}
-
 void EnableOnline(uint64_t lobbyId)
 {
     PatchOnline(lobbyId);
@@ -129,11 +124,14 @@ void EnableOnline(uint64_t lobbyId)
     MH_CreateHook(reinterpret_cast<LPVOID>(0x1409f0230), &hook_sub_1409f0230,
                     reinterpret_cast<LPVOID*>(&fp_sub_1409f0230));
 
-    MH_CreateHook(reinterpret_cast<LPVOID>(0x1408e3090), &hook_sub_1408e3090, NULL);
-
     if (MH_CreateHook(reinterpret_cast<LPVOID>(HOOK_LOCK_ON_PLAYER_ADDR), &HookedLockOnPlayer, NULL) == MH_OK) {
         MH_EnableHook(reinterpret_cast<LPVOID>(HOOK_LOCK_ON_PLAYER_ADDR));
         PatchLockOnPlayerHook(HOOK_LOCK_ON_PLAYER_ADDR);
+    }
+
+    if (MH_CreateHook(reinterpret_cast<LPVOID>(HOOK_PLAYER_DEATH_ADDR), &HookedPlayerDeath, NULL) == MH_OK) {
+        MH_EnableHook(reinterpret_cast<LPVOID>(HOOK_PLAYER_DEATH_ADDR));
+        PatchCallHook(HOOK_PLAYER_DEATH_ADDR);
     }
 
     if (MH_CreateHook(reinterpret_cast<LPVOID>(HOOK_SYNC_HP_ADDR), &HookedSyncHp, NULL) == MH_OK) {
