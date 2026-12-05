@@ -29,6 +29,9 @@ typedef bool(*t_get_state)();
 static t_get_state fp_sub_140a91290 = nullptr;
 static t_get_state fp_sub_140a90030 = reinterpret_cast<t_get_state>(0x140a90030);
 
+typedef void(*t_sub_1408e4c80)(void*);
+static t_sub_1408e4c80 fp_sub_1408e4c80 = reinterpret_cast<t_sub_1408e4c80>(0x1408e4c80);
+
 int64_t HookedCreateLobbyResult(void* arg1, uint64_t* arg2)
 {
     if (arg2[1]) {
@@ -108,12 +111,22 @@ void HookedSyncSp(uintptr_t arg1, uint32_t arg2)
     *(uint32_t*)(arg1 + 0x148) = arg2;
 }
 
+void hook_sub_1408e3090(void* arg1)
+{
+    if (*(uint32_t*)(0x143ea0d74) == 1 && *(uint32_t*)(*pSession + 0xdc) == 5) {
+        *(uint8_t*)(*(uintptr_t*)(0x143d5c0d0) + 0x10) = 1;
+    }
+    fp_sub_1408e4c80(arg1);
+}
+
 void EnableOnline(uint64_t lobbyId)
 {
     PatchOnline(lobbyId);
 
     MH_CreateHook(reinterpret_cast<LPVOID>(0x1409f0230), &hook_sub_1409f0230,
                     reinterpret_cast<LPVOID*>(&fp_sub_1409f0230));
+
+    MH_CreateHook(reinterpret_cast<LPVOID>(0x1408e3090), &hook_sub_1408e3090, NULL);
 
     if (MH_CreateHook(reinterpret_cast<LPVOID>(HOOK_LOCK_ON_PLAYER_ADDR), &HookedLockOnPlayer, NULL) == MH_OK) {
         MH_EnableHook(reinterpret_cast<LPVOID>(HOOK_LOCK_ON_PLAYER_ADDR));
