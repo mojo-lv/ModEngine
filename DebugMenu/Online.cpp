@@ -29,6 +29,9 @@ typedef bool(*t_get_state)();
 static t_get_state fp_sub_140a91290 = nullptr;
 static t_get_state fp_sub_140a90030 = reinterpret_cast<t_get_state>(0x140a90030);
 
+typedef void(*t_sub_1406d7070)();
+static t_sub_1406d7070 fp_sub_1406d7070 = reinterpret_cast<t_sub_1406d7070>(0x1406d7070);
+
 typedef void(*t_sub_1408e4c80)(void*);
 static t_sub_1408e4c80 fp_sub_1408e4c80 = reinterpret_cast<t_sub_1408e4c80>(0x1408e4c80);
 
@@ -114,7 +117,7 @@ void HookedSyncSp(uintptr_t arg1, uint32_t arg2)
 void hook_sub_1408e3090(void* arg1)
 {
     if (*(uint32_t*)(0x143ea0d74) == 1 && *(uint32_t*)(*pSession + 0xdc) == 5) {
-        *(uint8_t*)(*(uintptr_t*)(0x143d5c0d0) + 0x10) = 1;
+        fp_sub_1406d7070();
     }
     fp_sub_1408e4c80(arg1);
 }
