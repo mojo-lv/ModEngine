@@ -6,6 +6,7 @@ constexpr uintptr_t HOOK_LOCK_ON_PLAYER_ADDR = 0x1409c6634;
 constexpr uintptr_t HOOK_PLAYER_DEATH_ADDR = 0x1411d34a0;
 constexpr uintptr_t HOOK_SYNC_HP_ADDR = 0x1407ec427;
 constexpr uintptr_t HOOK_SYNC_SP_ADDR = 0x1407ec45d;
+constexpr uintptr_t HOOK_SYNC_EFFECT_ADDR = 0x1409e9dc0;
 
 static uintptr_t* const pWorldChrMan = reinterpret_cast<uintptr_t*>(0x143d7a1e0);
 static uintptr_t* const pNPCPlayer = reinterpret_cast<uintptr_t*>(0x143d7a388);
@@ -29,6 +30,12 @@ static t_sub_140694c70 fp_sub_140694c70 = nullptr;
 typedef bool(*t_get_state)();
 static t_get_state fp_sub_140a91290 = nullptr;
 static t_get_state fp_sub_140a90030 = reinterpret_cast<t_get_state>(0x140a90030);
+
+typedef bool(*t_sub_1409f36c0)(uintptr_t);
+static t_sub_1409f36c0 fp_sub_1409f36c0 = reinterpret_cast<t_sub_1409f36c0>(0x1409f36c0);
+
+typedef void(*t_sub_1408e7210)(uintptr_t, uint32_t, int32_t*, uint32_t);
+static t_sub_1408e7210 fp_sub_1408e7210 = reinterpret_cast<t_sub_1408e7210>(0x1408e7210);
 
 int64_t HookedCreateLobbyResult(void* arg1, uint64_t* arg2)
 {
@@ -117,6 +124,15 @@ void HookedSyncSp(uintptr_t arg1, uint32_t arg2)
     *(uint32_t*)(arg1 + 0x148) = arg2;
 }
 
+bool HookedSyncEffect(uintptr_t arg1, int32_t arg2, uint8_t arg3, uint8_t arg4)
+{
+    if ((arg2 >= 0) && (arg3 || !arg1 || !fp_sub_1409f36c0(arg1) || arg4)) {
+        fp_sub_1408e7210(*(uintptr_t*)(0x143D67C90), 37, &arg2, 4);
+        return false;
+    }
+    return true;
+}
+
 void EnableOnline(uint64_t lobbyId)
 {
     PatchOnline(lobbyId);
@@ -142,6 +158,11 @@ void EnableOnline(uint64_t lobbyId)
     if (MH_CreateHook(reinterpret_cast<LPVOID>(HOOK_SYNC_SP_ADDR), &HookedSyncSp, NULL) == MH_OK) {
         MH_EnableHook(reinterpret_cast<LPVOID>(HOOK_SYNC_SP_ADDR));
         PatchSyncSpHook(HOOK_SYNC_SP_ADDR);
+    }
+
+    if (MH_CreateHook(reinterpret_cast<LPVOID>(HOOK_SYNC_EFFECT_ADDR), &HookedSyncEffect, NULL) == MH_OK) {
+        MH_EnableHook(reinterpret_cast<LPVOID>(HOOK_SYNC_EFFECT_ADDR));
+        PatchSyncEffectHook(HOOK_SYNC_EFFECT_ADDR);
     }
 
     if (lobbyId == 0) {
