@@ -267,7 +267,7 @@ void PatchSyncSpHook(uintptr_t hookAddress)
     PatchMemory(0x1407eed84, bytes);
 }
 
-void PatchSyncEffectHook(uintptr_t hookAddress)
+void PatchSendEffectHook(uintptr_t hookAddress)
 {
     /*  mov rcx, rsi
         mov edx, ebp
@@ -289,10 +289,13 @@ void PatchSyncEffectHook(uintptr_t hookAddress)
     // jmp 0x1409e9f5a
     bytes = {0xe9, 0xf0, 0x01, 0x00, 0x00};
     PatchMemory(0x1409e9d65, bytes);
+}
 
-    // Receive‌ Effects
-    bytes = {0xcf};
-    PatchMemory(0x140a35338, bytes);
+void PatchReceiveEffectHook(uintptr_t hookAddress)
+{
+    // rdi; call
+    std::vector<uint8_t> bytes = {0xcf, 0xe8};
+    PatchMemory(hookAddress - 1, bytes);
 }
 
 void PatchLockOnPlayerHook(uintptr_t hookAddress)

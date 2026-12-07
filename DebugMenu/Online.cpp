@@ -6,7 +6,8 @@ constexpr uintptr_t HOOK_LOCK_ON_PLAYER_ADDR = 0x1409c6634;
 constexpr uintptr_t HOOK_PLAYER_DEATH_ADDR = 0x1411d34a0;
 constexpr uintptr_t HOOK_SYNC_HP_ADDR = 0x1407ec427;
 constexpr uintptr_t HOOK_SYNC_SP_ADDR = 0x1407ec45d;
-constexpr uintptr_t HOOK_SYNC_EFFECT_ADDR = 0x1409e9dc0;
+constexpr uintptr_t HOOK_SEND_EFFECT_ADDR = 0x1409e9dc0;
+constexpr uintptr_t HOOK_RECEIVE_EFFECT_ADDR = 0x140a35339;
 
 static uintptr_t* const pWorldChrMan = reinterpret_cast<uintptr_t*>(0x143d7a1e0);
 static uintptr_t* const pNPCPlayer = reinterpret_cast<uintptr_t*>(0x143d7a388);
@@ -36,6 +37,15 @@ static t_sub_1409f36c0 fp_sub_1409f36c0 = reinterpret_cast<t_sub_1409f36c0>(0x14
 
 typedef void(*t_sub_1408e7210)(uintptr_t, uint32_t, int32_t*, uint32_t);
 static t_sub_1408e7210 fp_sub_1408e7210 = reinterpret_cast<t_sub_1408e7210>(0x1408e7210);
+
+typedef void(*t_sub_140a31480)(uintptr_t, int32_t, void*, void*);
+static t_sub_140a31480 fp_sub_140a31480 = reinterpret_cast<t_sub_140a31480>(0x140a31480);
+
+typedef bool(*t_sub_140bfefb0)(uintptr_t, int32_t);
+static t_sub_140bfefb0 fp_sub_140bfefb0 = reinterpret_cast<t_sub_140bfefb0>(0x140bfefb0);
+
+typedef void(*t_sub_1409f4da0)(uintptr_t);
+static t_sub_1409f4da0 fp_sub_1409f4da0 = reinterpret_cast<t_sub_1409f4da0>(0x1409f4da0);
 
 int64_t HookedCreateLobbyResult(void* arg1, uint64_t* arg2)
 {
@@ -124,13 +134,22 @@ void HookedSyncSp(uintptr_t arg1, uint32_t arg2)
     *(uint32_t*)(arg1 + 0x148) = arg2;
 }
 
-bool HookedSyncEffect(uintptr_t arg1, int32_t arg2, uint8_t arg3, uint8_t arg4)
+bool HookedSendEffect(uintptr_t arg1, int32_t arg2, uint8_t arg3, uint8_t arg4)
 {
     if ((arg2 >= 0) && (arg3 || !arg1 || !fp_sub_1409f36c0(arg1) || arg4)) {
         fp_sub_1408e7210(*(uintptr_t*)(0x143D67C90), 37, &arg2, 4);
         return false;
     }
     return true;
+}
+
+void HookedReceiveEffect(uintptr_t arg1, int32_t arg2, void* arg3, void* arg4)
+{
+    if (fp_sub_140bfefb0(*(uintptr_t*)(arg1 + 0x11D0), 100253)) {
+        // W_AddBlendFingerRightFadeOut
+        fp_sub_1409f4da0(arg1);
+    }
+    fp_sub_140a31480(arg1, arg2, arg3, arg4);
 }
 
 void EnableOnline(uint64_t lobbyId)
@@ -160,9 +179,14 @@ void EnableOnline(uint64_t lobbyId)
         PatchSyncSpHook(HOOK_SYNC_SP_ADDR);
     }
 
-    if (MH_CreateHook(reinterpret_cast<LPVOID>(HOOK_SYNC_EFFECT_ADDR), &HookedSyncEffect, NULL) == MH_OK) {
-        MH_EnableHook(reinterpret_cast<LPVOID>(HOOK_SYNC_EFFECT_ADDR));
-        PatchSyncEffectHook(HOOK_SYNC_EFFECT_ADDR);
+    if (MH_CreateHook(reinterpret_cast<LPVOID>(HOOK_SEND_EFFECT_ADDR), &HookedSendEffect, NULL) == MH_OK) {
+        MH_EnableHook(reinterpret_cast<LPVOID>(HOOK_SEND_EFFECT_ADDR));
+        PatchSendEffectHook(HOOK_SEND_EFFECT_ADDR);
+    }
+
+    if (MH_CreateHook(reinterpret_cast<LPVOID>(HOOK_RECEIVE_EFFECT_ADDR), &HookedReceiveEffect, NULL) == MH_OK) {
+        MH_EnableHook(reinterpret_cast<LPVOID>(HOOK_RECEIVE_EFFECT_ADDR));
+        PatchReceiveEffectHook(HOOK_RECEIVE_EFFECT_ADDR);
     }
 
     if (lobbyId == 0) {
