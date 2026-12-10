@@ -57,6 +57,23 @@ int64_t HookedCreateLobbyResult(void* arg1, uint64_t* arg2)
     return fpCreateLobbyResult(arg1, arg2);
 }
 
+int32_t hook_sub_1410731f0(uintptr_t arg1)
+{
+    if (*(uint32_t*)(arg1 + 0x184) == 3) {
+        // State : Host
+        return 0;
+    }
+    return fp_sub_1410731f0(arg1);
+}
+
+bool hook_sub_140a91290()
+{
+    if (*(uint32_t*)(*pSession + 0xdc) == 4) {
+        return fp_sub_140a90030();
+    }
+    return fp_sub_140a91290();
+}
+
 bool HookedLockOnPlayer(uintptr_t arg1)
 {
     if (*(uint8_t*)(arg1 + 0x72) & 1) return true;
@@ -81,41 +98,6 @@ bool HookedPlayerDeath()
         return true;
     }
     return fp_sub_140a90030();
-}
-
-int32_t hook_sub_1410731f0(uintptr_t arg1)
-{
-    if (*(uint32_t*)(arg1 + 0x184) == 3) {
-        // State : Host
-        return 0;
-    }
-    return fp_sub_1410731f0(arg1);
-}
-
-int32_t hook_sub_1409f0230(uintptr_t arg1)
-{
-    if (*(uintptr_t*)(*pNPCPlayer + 0x160) == arg1) {
-        // Highest priority
-        return 0x7FFF;
-    }
-    return fp_sub_1409f0230(arg1);
-}
-
-bool hook_sub_140694c70(uintptr_t arg1, uintptr_t arg2)
-{
-    if (arg1 == 0x143afd560 && *(uint32_t*)(*pSession + 0xdc) == 5) {
-        // Skip BlockClear2
-        return false;
-    }
-    return fp_sub_140694c70(arg1, arg2);
-}
-
-bool hook_sub_140a91290()
-{
-    if (*(uint32_t*)(*pSession + 0xdc) == 4) {
-        return fp_sub_140a90030();
-    }
-    return fp_sub_140a91290();
 }
 
 void HookedSyncHp(uintptr_t arg1, uint32_t arg2)
@@ -152,12 +134,33 @@ void HookedReceiveEffect(uintptr_t arg1, int32_t arg2, void* arg3, void* arg4)
     fp_sub_140a31480(arg1, arg2, arg3, arg4);
 }
 
+int32_t hook_sub_1409f0230(uintptr_t arg1)
+{
+    if (*(uintptr_t*)(*pNPCPlayer + 0x160) == arg1) {
+        // Highest priority
+        return 0x7FFF;
+    }
+    return fp_sub_1409f0230(arg1);
+}
+
+bool hook_sub_140694c70(uintptr_t arg1, uintptr_t arg2)
+{
+    if (arg1 == 0x143afd560 && *(uint32_t*)(*pSession + 0xdc) == 5) {
+        // Skip BlockClear2
+        return false;
+    }
+    return fp_sub_140694c70(arg1, arg2);
+}
+
 void EnableOnline(uint64_t lobbyId)
 {
     PatchOnline(lobbyId);
 
     MH_CreateHook(reinterpret_cast<LPVOID>(0x1409f0230), &hook_sub_1409f0230,
                     reinterpret_cast<LPVOID*>(&fp_sub_1409f0230));
+
+    MH_CreateHook(reinterpret_cast<LPVOID>(0x140694c70), &hook_sub_140694c70,
+                reinterpret_cast<LPVOID*>(&fp_sub_140694c70));
 
     if (MH_CreateHook(reinterpret_cast<LPVOID>(HOOK_LOCK_ON_PLAYER_ADDR), &HookedLockOnPlayer, NULL) == MH_OK) {
         MH_EnableHook(reinterpret_cast<LPVOID>(HOOK_LOCK_ON_PLAYER_ADDR));
@@ -194,8 +197,6 @@ void EnableOnline(uint64_t lobbyId)
                     reinterpret_cast<LPVOID*>(&fpCreateLobbyResult));
         MH_CreateHook(reinterpret_cast<LPVOID>(0x1410731f0), &hook_sub_1410731f0,
                     reinterpret_cast<LPVOID*>(&fp_sub_1410731f0));
-        MH_CreateHook(reinterpret_cast<LPVOID>(0x140694c70), &hook_sub_140694c70,
-                    reinterpret_cast<LPVOID*>(&fp_sub_140694c70));
     } else {
         MH_CreateHook(reinterpret_cast<LPVOID>(0x140a91290), &hook_sub_140a91290,
                     reinterpret_cast<LPVOID*>(&fp_sub_140a91290));
