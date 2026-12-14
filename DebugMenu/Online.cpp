@@ -19,14 +19,14 @@ static t_getChrIns fpGetChrIns = reinterpret_cast<t_getChrIns>(0x1409c31f0);
 typedef int64_t(*t_lobbyResult)(void*, uint64_t*);
 static t_lobbyResult fpCreateLobbyResult = nullptr;
 
-typedef int32_t(*t_sub_1410731f0)(uintptr_t);
-static t_sub_1410731f0 fp_sub_1410731f0 = nullptr;
-
 typedef int32_t(*t_sub_1409f0230)(uintptr_t);
 static t_sub_1409f0230 fp_sub_1409f0230 = nullptr;
 
 typedef bool(*t_sub_140694c70)(uintptr_t, uintptr_t);
 static t_sub_140694c70 fp_sub_140694c70 = nullptr;
+
+typedef int32_t(*t_sub_1410731f0)(uintptr_t);
+static t_sub_1410731f0 fp_sub_1410731f0 = reinterpret_cast<t_sub_1410731f0>(0x1410731f0);
 
 typedef bool(*t_get_state)();
 static t_get_state fp_sub_140a91290 = nullptr;
@@ -47,6 +47,15 @@ static t_sub_140bfefb0 fp_sub_140bfefb0 = reinterpret_cast<t_sub_140bfefb0>(0x14
 typedef void(*t_sub_1409f4da0)(uintptr_t);
 static t_sub_1409f4da0 fp_sub_1409f4da0 = reinterpret_cast<t_sub_1409f4da0>(0x1409f4da0);
 
+typedef void*(*t_sub_1408e64c0)(uintptr_t, uintptr_t*);
+static t_sub_1408e64c0 fp_sub_1408e64c0 = nullptr;
+
+typedef void*(*t_sub_140a4a340)(uintptr_t, uintptr_t*);
+static t_sub_140a4a340 fp_sub_140a4a340 = reinterpret_cast<t_sub_140a4a340>(0x140a4a340);
+
+typedef uintptr_t(*t_sub_1407b2980)(int32_t);
+static t_sub_1407b2980 fp_sub_1407b2980 = reinterpret_cast<t_sub_1407b2980>(0x1407b2980);
+
 int64_t HookedCreateLobbyResult(void* arg1, uint64_t* arg2)
 {
     if (arg2[1]) {
@@ -55,15 +64,6 @@ int64_t HookedCreateLobbyResult(void* arg1, uint64_t* arg2)
         std::cout << "[online] create lobby failed" << std::endl;
     }
     return fpCreateLobbyResult(arg1, arg2);
-}
-
-int32_t hook_sub_1410731f0(uintptr_t arg1)
-{
-    if (*(uint32_t*)(arg1 + 0x184) == 3) {
-        // State : Host
-        return 0;
-    }
-    return fp_sub_1410731f0(arg1);
 }
 
 bool hook_sub_140a91290()
@@ -119,7 +119,7 @@ void HookedSyncSp(uintptr_t arg1, uint32_t arg2)
 bool HookedSendEffect(uintptr_t arg1, int32_t arg2, uint8_t arg3, uint8_t arg4)
 {
     if ((arg2 >= 0) && (arg3 || !arg1 || !fp_sub_1409f36c0(arg1) || arg4)) {
-        fp_sub_1408e7210(*(uintptr_t*)(0x143D67C90), 37, &arg2, 4);
+        fp_sub_1408e7210(*pSession, 37, &arg2, 4);
         return false;
     }
     return true;
@@ -152,12 +152,58 @@ bool hook_sub_140694c70(uintptr_t arg1, uintptr_t arg2)
     return fp_sub_140694c70(arg1, arg2);
 }
 
+void hook_sub_1408e3090(uintptr_t arg1)
+{
+    if (fp_sub_1410731f0(*(uintptr_t*)(0x143d948e8))) {
+        *(uint32_t*)(arg1 + 0x138) = *(uint32_t*)(*(uintptr_t*)(
+                                *(uintptr_t*)(0x143d5aac0) + 8) + 0x8c);
+    }
+}
+
+int32_t hook_sub_1410731f0(uintptr_t arg1)
+{
+    if (*(uint32_t*)(*pSession + 0xdc) == 5) {
+        return 0;
+    }
+    return fp_sub_1410731f0(arg1);
+}
+
+void* hook_sub_1408e64c0(uintptr_t arg1, uintptr_t* arg2)
+{
+    fp_sub_1408e64c0(arg1, arg2);
+    if (*arg2 || *(uint32_t*)(arg1 + 0xdc) != 5) return arg2;
+
+    uintptr_t sentinel = *(uintptr_t*)(arg1 + 0xc8);
+    uintptr_t node = *(uintptr_t*)sentinel;
+    while (node != sentinel) {
+        uintptr_t rec = fp_sub_1407b2980(*(int32_t*)(node + 0x48));
+        if (rec && *(int32_t*)(rec + 0x10) != -1) {
+            uintptr_t* pHandle = (uintptr_t*)(node + 0x10);
+            if (!fp_sub_140a4a340(*pWorldChrMan, pHandle)) {
+                arg2[0] = pHandle[0];
+                arg2[1] = pHandle[1];
+                return arg2;
+            }
+        }
+        node = *(uintptr_t*)node;
+    }
+    return arg2;
+}
+
 void EnableOnline(uint64_t lobbyId)
 {
     PatchOnline(lobbyId);
 
+    MH_CreateHook(reinterpret_cast<LPVOID>(0x1408e3090), &hook_sub_1408e3090, NULL);
+
+    MH_CreateHook(reinterpret_cast<LPVOID>(0x1410731f0), &hook_sub_1410731f0,
+                reinterpret_cast<LPVOID*>(&fp_sub_1410731f0));
+
+    MH_CreateHook(reinterpret_cast<LPVOID>(0x1408e64c0), &hook_sub_1408e64c0,
+                reinterpret_cast<LPVOID*>(&fp_sub_1408e64c0));
+
     MH_CreateHook(reinterpret_cast<LPVOID>(0x1409f0230), &hook_sub_1409f0230,
-                    reinterpret_cast<LPVOID*>(&fp_sub_1409f0230));
+                reinterpret_cast<LPVOID*>(&fp_sub_1409f0230));
 
     MH_CreateHook(reinterpret_cast<LPVOID>(0x140694c70), &hook_sub_140694c70,
                 reinterpret_cast<LPVOID*>(&fp_sub_140694c70));
@@ -195,8 +241,6 @@ void EnableOnline(uint64_t lobbyId)
     if (lobbyId == 0) {
         MH_CreateHook(reinterpret_cast<LPVOID>(0x141c0cbe0), &HookedCreateLobbyResult,
                     reinterpret_cast<LPVOID*>(&fpCreateLobbyResult));
-        MH_CreateHook(reinterpret_cast<LPVOID>(0x1410731f0), &hook_sub_1410731f0,
-                    reinterpret_cast<LPVOID*>(&fp_sub_1410731f0));
     } else {
         MH_CreateHook(reinterpret_cast<LPVOID>(0x140a91290), &hook_sub_140a91290,
                     reinterpret_cast<LPVOID*>(&fp_sub_140a91290));
