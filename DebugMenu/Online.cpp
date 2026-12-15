@@ -122,7 +122,7 @@ void HookedSyncSp(uintptr_t arg1, uint32_t arg2)
 bool HookedSendEffect(uintptr_t arg1, int32_t arg2, uint8_t arg3, uint8_t arg4)
 {
     if ((arg2 >= 0) && (arg3 || !arg1 || !fp_sub_1409f36c0(arg1) || arg4)) {
-        if (arg2 == 40) {
+        if (arg2 == 40 && !*(bool*)0x143D7ACBE) {
             uintptr_t list = *(uintptr_t*)(*(uintptr_t*)(*pWorldChrMan + 0x88) + 0x11D0);
             if (fp_sub_140bfb6d0(list, 4702) && fp_sub_140bfb6d0(list, 4701)) {
                 fp_sub_140bfb6d0(list, 4700);
