@@ -57,6 +57,9 @@ static t_sub_1408e64c0 fp_sub_1408e64c0 = nullptr;
 typedef void*(*t_sub_140a4a340)(uintptr_t, uintptr_t*);
 static t_sub_140a4a340 fp_sub_140a4a340 = reinterpret_cast<t_sub_140a4a340>(0x140a4a340);
 
+typedef void*(*t_sub_1408e65e0)(uintptr_t, uintptr_t*);
+static t_sub_1408e65e0 fp_sub_1408e65e0 = reinterpret_cast<t_sub_1408e65e0>(0x1408e65e0);
+
 typedef uintptr_t(*t_sub_1407b2980)(int32_t);
 static t_sub_1407b2980 fp_sub_1407b2980 = reinterpret_cast<t_sub_1407b2980>(0x1407b2980);
 
@@ -200,8 +203,7 @@ void* hook_sub_1408e64c0(uintptr_t arg1, uintptr_t* arg2)
         if (rec && *(int32_t*)(rec + 0x10) != -1) {
             uintptr_t* pHandle = (uintptr_t*)(node + 0x10);
             if (!fp_sub_140a4a340(*pWorldChrMan, pHandle)) {
-                arg2[0] = pHandle[0];
-                arg2[1] = pHandle[1];
+                fp_sub_1408e65e0(arg1, pHandle);
                 return arg2;
             }
         }
