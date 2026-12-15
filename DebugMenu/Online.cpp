@@ -27,7 +27,7 @@ typedef bool(*t_sub_140694c70)(uintptr_t, uintptr_t);
 static t_sub_140694c70 fp_sub_140694c70 = nullptr;
 
 typedef int32_t(*t_sub_1410731f0)(uintptr_t);
-static t_sub_1410731f0 fp_sub_1410731f0 = reinterpret_cast<t_sub_1410731f0>(0x1410731f0);
+static t_sub_1410731f0 fp_sub_1410731f0 = nullptr;
 
 typedef bool(*t_get_state)();
 static t_get_state fp_sub_140a91290 = nullptr;
@@ -149,14 +149,13 @@ void HookedReceiveEffect(uintptr_t arg1, int32_t arg2, void* arg3, void* arg4)
 
 int32_t hook_sub_1409f0230(uintptr_t arg1)
 {
-    uintptr_t base = *(uintptr_t*)(*(uintptr_t*)(arg1 + 0x1ff8) + 0x18);
-    if (*(uint32_t*)(base + 0x148) == 0) {
+    if (*(uint32_t*)(*(uintptr_t*)(*(uintptr_t*)(
+        arg1 + 0x1ff8) + 0x18) + 0x148) == 0) {
         // Stamina is 0
         return 0x7FFF; // Highest priority
     }
 
-    if (*(uint32_t*)(base + 0x130) != 0
-        && *(uintptr_t*)(*pNPCPlayer + 0x160) == arg1) {
+    if (*(uintptr_t*)(*pNPCPlayer + 0x160) == arg1) {
         return 0x7FFE;
     }
 
@@ -214,11 +213,6 @@ void EnableOnline(uint64_t lobbyId)
 {
     PatchOnline(lobbyId);
 
-    MH_CreateHook(reinterpret_cast<LPVOID>(0x1408e3090), &hook_sub_1408e3090, NULL);
-
-    MH_CreateHook(reinterpret_cast<LPVOID>(0x1410731f0), &hook_sub_1410731f0,
-                reinterpret_cast<LPVOID*>(&fp_sub_1410731f0));
-
     MH_CreateHook(reinterpret_cast<LPVOID>(0x1408e64c0), &hook_sub_1408e64c0,
                 reinterpret_cast<LPVOID*>(&fp_sub_1408e64c0));
 
@@ -227,6 +221,11 @@ void EnableOnline(uint64_t lobbyId)
 
     MH_CreateHook(reinterpret_cast<LPVOID>(0x140694c70), &hook_sub_140694c70,
                 reinterpret_cast<LPVOID*>(&fp_sub_140694c70));
+
+    if (MH_CreateHook(reinterpret_cast<LPVOID>(0x1410731f0), &hook_sub_1410731f0,
+                reinterpret_cast<LPVOID*>(&fp_sub_1410731f0)) == MH_OK) {
+        MH_CreateHook(reinterpret_cast<LPVOID>(0x1408e3090), &hook_sub_1408e3090, NULL);
+    }
 
     if (MH_CreateHook(reinterpret_cast<LPVOID>(HOOK_LOCK_ON_PLAYER_ADDR), &HookedLockOnPlayer, NULL) == MH_OK) {
         MH_EnableHook(reinterpret_cast<LPVOID>(HOOK_LOCK_ON_PLAYER_ADDR));
