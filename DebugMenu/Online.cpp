@@ -41,6 +41,9 @@ static t_sub_1408e7210 fp_sub_1408e7210 = reinterpret_cast<t_sub_1408e7210>(0x14
 typedef void(*t_sub_140a31480)(uintptr_t, int32_t, void*, void*);
 static t_sub_140a31480 fp_sub_140a31480 = reinterpret_cast<t_sub_140a31480>(0x140a31480);
 
+typedef bool(*t_sub_140bfb6d0)(uintptr_t, int32_t);
+static t_sub_140bfb6d0 fp_sub_140bfb6d0 = reinterpret_cast<t_sub_140bfb6d0>(0x140bfb6d0);
+
 typedef bool(*t_sub_140bfefb0)(uintptr_t, int32_t);
 static t_sub_140bfefb0 fp_sub_140bfefb0 = reinterpret_cast<t_sub_140bfefb0>(0x140bfefb0);
 
@@ -119,6 +122,12 @@ void HookedSyncSp(uintptr_t arg1, uint32_t arg2)
 bool HookedSendEffect(uintptr_t arg1, int32_t arg2, uint8_t arg3, uint8_t arg4)
 {
     if ((arg2 >= 0) && (arg3 || !arg1 || !fp_sub_1409f36c0(arg1) || arg4)) {
+        if (arg2 == 40) {
+            uintptr_t list = *(uintptr_t*)(*(uintptr_t*)(*pWorldChrMan + 0x88) + 0x11D0);
+            if (fp_sub_140bfb6d0(list, 4702) && fp_sub_140bfb6d0(list, 4701)) {
+                fp_sub_140bfb6d0(list, 4700);
+            }
+        }
         fp_sub_1408e7210(*pSession, 37, &arg2, 4);
         return false;
     }
@@ -127,7 +136,7 @@ bool HookedSendEffect(uintptr_t arg1, int32_t arg2, uint8_t arg3, uint8_t arg4)
 
 void HookedReceiveEffect(uintptr_t arg1, int32_t arg2, void* arg3, void* arg4)
 {
-    if (fp_sub_140bfefb0(*(uintptr_t*)(arg1 + 0x11D0), 100253)) {
+    if (arg2 == 40 && fp_sub_140bfefb0(*(uintptr_t*)(arg1 + 0x11D0), 100253)) {
         // W_AddBlendFingerRightFadeOut
         fp_sub_1409f4da0(arg1);
     }
