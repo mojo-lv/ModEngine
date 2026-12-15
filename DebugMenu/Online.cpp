@@ -149,10 +149,16 @@ void HookedReceiveEffect(uintptr_t arg1, int32_t arg2, void* arg3, void* arg4)
 
 int32_t hook_sub_1409f0230(uintptr_t arg1)
 {
-    if (*(uintptr_t*)(*pNPCPlayer + 0x160) == arg1) {
-        // Highest priority
-        return 0x7FFF;
+    if (*(uint32_t*)(*(uintptr_t*)(*(uintptr_t*)(
+        arg1 + 0x1ff8) + 0x18) + 0x148) == 0) {
+        // Stamina is 0
+        return 0x7FFF; // Highest priority
     }
+
+    if (*(uintptr_t*)(*pNPCPlayer + 0x160) == arg1) {
+        return 0x7FFE;
+    }
+
     return fp_sub_1409f0230(arg1);
 }
 
