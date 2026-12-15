@@ -189,8 +189,10 @@ int32_t hook_sub_1410731f0(uintptr_t arg1)
 
 void* hook_sub_1408e64c0(uintptr_t arg1, uintptr_t* arg2)
 {
+    if (*(uint32_t*)(arg1 + 0xdc) != 5) return arg2;
+
     fp_sub_1408e64c0(arg1, arg2);
-    if (*arg2 || *(uint32_t*)(arg1 + 0xdc) != 5) return arg2;
+    if (*arg2 || *(uint64_t*)(arg1 + 0xb8)) return arg2;
 
     uintptr_t sentinel = *(uintptr_t*)(arg1 + 0xc8);
     uintptr_t node = *(uintptr_t*)sentinel;
