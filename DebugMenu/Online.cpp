@@ -12,6 +12,7 @@ constexpr uintptr_t HOOK_RECEIVE_EFFECT_ADDR = 0x140a35339;
 static uintptr_t* const pWorldChrMan = reinterpret_cast<uintptr_t*>(0x143d7a1e0);
 static uintptr_t* const pNPCPlayer = reinterpret_cast<uintptr_t*>(0x143d7a388);
 static uintptr_t* const pSession = reinterpret_cast<uintptr_t*>(0x143d67c90);
+static bool* const IsInCutscene = reinterpret_cast<bool*>(0x143D7ACBE);
 
 typedef uintptr_t(*t_getChrIns)(uintptr_t);
 static t_getChrIns fpGetChrIns = reinterpret_cast<t_getChrIns>(0x1409c31f0);
@@ -122,12 +123,15 @@ void HookedSyncSp(uintptr_t arg1, uint32_t arg2)
 bool HookedSendEffect(uintptr_t arg1, int32_t arg2, uint8_t arg3, uint8_t arg4)
 {
     if ((arg2 >= 0) && (arg3 || !arg1 || !fp_sub_1409f36c0(arg1) || arg4)) {
-        if (arg2 == 40 && !*(bool*)0x143D7ACBE) {
+        if (*(uint32_t*)(*pSession + 0xdc) != 5) return false;
+
+        if (arg2 == 40 && !*IsInCutscene) {
             uintptr_t list = *(uintptr_t*)(*(uintptr_t*)(*pWorldChrMan + 0x88) + 0x11D0);
             if (fp_sub_140bfb6d0(list, 4702) && fp_sub_140bfb6d0(list, 4701)) {
                 fp_sub_140bfb6d0(list, 4700);
             }
         }
+
         fp_sub_1408e7210(*pSession, 37, &arg2, 4);
         return false;
     }
