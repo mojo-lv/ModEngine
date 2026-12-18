@@ -2,6 +2,7 @@
 #include "MemoryPatch/MemoryPatch.h"
 #include "Online.h"
 
+constexpr uintptr_t HOOK_LOD_PARAM_ADDR = 0x140a2c3d7;
 constexpr uintptr_t HOOK_LOCK_ON_PLAYER_ADDR = 0x1409c6634;
 constexpr uintptr_t HOOK_PLAYER_DEATH_ADDR = 0x1411d34a0;
 constexpr uintptr_t HOOK_SYNC_HP_ADDR = 0x1407ec427;
@@ -79,6 +80,20 @@ bool hook_sub_140a91290()
         return fp_sub_140a90030();
     }
     return fp_sub_140a91290();
+}
+
+int8_t HookedLodParam(uintptr_t arg1, bool arg2, bool arg3)
+{
+    if (arg3) return 6;
+    if (arg2) return 8;
+
+    uint16_t net = *(uint16_t*)(arg1 + 0x78);
+    if (!net) return 7;
+
+    if (*(uintptr_t*)(*pWorldChrMan + 0x518 + (net >> 11) * 8)
+        != *pWorldChrMan + 0x40) return 7;
+
+    return -1;
 }
 
 bool HookedLockOnPlayer(uintptr_t arg1)
@@ -228,6 +243,11 @@ void EnableOnline(uint64_t lobbyId)
     if (MH_CreateHook(reinterpret_cast<LPVOID>(0x1410731f0), &hook_sub_1410731f0,
                 reinterpret_cast<LPVOID*>(&fp_sub_1410731f0)) == MH_OK) {
         MH_CreateHook(reinterpret_cast<LPVOID>(0x1408e3090), &hook_sub_1408e3090, NULL);
+    }
+
+    if (MH_CreateHook(reinterpret_cast<LPVOID>(HOOK_LOD_PARAM_ADDR), &HookedLodParam, NULL) == MH_OK) {
+        MH_EnableHook(reinterpret_cast<LPVOID>(HOOK_LOD_PARAM_ADDR));
+        PatchLodParamHook(HOOK_LOD_PARAM_ADDR);
     }
 
     if (MH_CreateHook(reinterpret_cast<LPVOID>(HOOK_LOCK_ON_PLAYER_ADDR), &HookedLockOnPlayer, NULL) == MH_OK) {

@@ -315,6 +315,23 @@ void PatchLockOnPlayerHook(uintptr_t hookAddress)
     PatchMemory(hookAddress - 0x14, bytes);
 }
 
+void PatchLodParamHook(uintptr_t hookAddress)
+{
+    /*  mov r8b, r13b
+        mov dl, r12b
+        mov rcx, rdi
+        call    */
+    std::vector<uint8_t> bytes = {0x45, 0x8a, 0xc5,
+                                0x41, 0x8a, 0xd4,
+                                0x48, 0x8b, 0xcf,
+                                0xe8};
+    PatchMemory(hookAddress - 9, bytes);
+
+    // mov bl, al; nop
+    bytes = {0x88, 0xc3, 0x66, 0x90};
+    PatchMemory(hookAddress + 5, bytes);
+}
+
 void PatchOnline(uint64_t lobbyId)
 {
     // Goods usable online‌

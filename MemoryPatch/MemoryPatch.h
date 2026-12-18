@@ -22,4 +22,5 @@ void PatchSyncSpHook(uintptr_t hookAddress);
 void PatchSendEffectHook(uintptr_t hookAddress);
 void PatchReceiveEffectHook(uintptr_t hookAddress);
 void PatchLockOnPlayerHook(uintptr_t hookAddress);
+void PatchLodParamHook(uintptr_t hookAddress);
 void PatchOnline(uint64_t lobbyId);
