@@ -93,6 +93,12 @@ int8_t HookedLodParam(uintptr_t arg1, bool arg2, bool arg3)
     if (*(uintptr_t*)(*pWorldChrMan + 0x518 + (net >> 11) * 8)
         != *pWorldChrMan + 0x40) return 7;
 
+    if (*(int32_t*)(arg1 + 0x1ff0) == -2) {
+        // Update Lv0
+        *(int32_t*)(arg1 + 0x1ff0) = 0;
+        *(uint8_t*)(arg1 + 0x1a10) |= 1;
+        *(int32_t*)(arg1 + 0x110) = 0;
+    }
     return -1;
 }
 
