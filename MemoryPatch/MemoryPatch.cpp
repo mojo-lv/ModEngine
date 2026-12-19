@@ -392,6 +392,10 @@ void PatchOnline(uint64_t lobbyId)
         bytes = {0xeb, 0x17};
         PatchMemory(0x141c0eb50, bytes);
 
+        // jmp
+        bytes = {0x90, 0xe9};
+        PatchMemory(0x140697496, bytes);
+
         /*  mov rdi, rcx
             mov rax, 0000000000000000
             mov qword [rcx+0x3e8], rax
